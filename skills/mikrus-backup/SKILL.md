@@ -1,6 +1,6 @@
 ---
 name: mikrus-backup
-description: 'Use when backing up the Mikrus VPS to the "strych" backup storage — runs /root/skrypty/backup_strych.sh over SSH (two verified tar.gz archives: /root and system), optionally a dry list, and lists existing backups. Triggers: "zrób backup Mikrusa", "backup serwera na strych", "uruchom backup_strych", "backup mikrus", "jakie są kopie na strychu".'
+description: 'Use when backing up the Mikrus VPS to the "strych" backup storage — runs /root/skrypty/backup_strych.sh over SSH (three verified tar.gz archives: /root, system and the Obsidian vault), optionally a dry list, and lists existing backups. Triggers: "zrób backup Mikrusa", "backup serwera na strych", "uruchom backup_strych", "backup mikrus", "jakie są kopie na strychu".'
 ---
 
 # mikrus-backup
@@ -9,12 +9,13 @@ Uruchamia na Mikrusie skrypt `/root/skrypty/backup_strych.sh`, który streamuje 
 na **strych** (osobny storage backupowy Mikrusa, `yasmin474@strych.mikr.us`, klucz
 `/backup_key` na serwerze) i weryfikuje każde archiwum po stronie strycha (`gzip -t` + `tar tzf`).
 
-Powstają dwa archiwa w `strych:~/backups/`:
+Powstają trzy archiwa w `strych:~/backups/` (od 2026-12-19; wcześniej dwa pierwsze):
 
 | Archiwum | Zawartość |
 |---|---|
-| `mikrus_yasmin474_root_<RRRR-MM-DD>.tar.gz` | `/root` bez `/root/.cache` |
+| `mikrus_yasmin474_root_<RRRR-MM-DD>.tar.gz` | `/root` bez `/root/.cache` i bez `/root/Obsidian` |
 | `mikrus_yasmin474_system_<RRRR-MM-DD>.tar.gz` | `/usr/local/bin`, `/usr/local/sbin`, `/etc`, `/var/spool/cron` (do 2026-11-14 także `/home/openclaw` i kopie baz SQLite OpenClaw) |
+| `mikrus_yasmin474_obsidian_<RRRR-MM-DD>.tar.gz` | `/root/Obsidian` — vault synchronizowany przez Obsidian Sync + serwerowe `.claude/` (bez `Google Keep/Hasła`, którego na serwerze nie ma) |
 
 Backup uruchamiany jest **ręcznie** — celowo nie jest w cronie. Archiwa są dopisywane
 (nazwa z datą), więc nic nie nadpisuje poprzednich kopii; ponowny przebieg tego samego dnia
@@ -48,11 +49,11 @@ Lista kopii na strychu (i ich rozmiary):
 ```
 
 ## Po wykonaniu
-- `ExitCode = 0` i w wyjściu dwa komunikaty `OK - archiwum kompletne (<rozmiar>)` → backup udany; podaj użytkownikowi nazwy i rozmiary archiwów.
+- `ExitCode = 0` i w wyjściu trzy komunikaty `OK - archiwum kompletne (<rozmiar>)` → backup udany; podaj użytkownikowi nazwy i rozmiary archiwów.
 - `uwaga: czesc plikow zmienila sie w trakcie pakowania (tar kod 1)` → nieszkodliwe, archiwum i tak przeszło weryfikację.
 - `BLAD - ...` (wysyłka, tar, archiwum uszkodzone) lub `ExitCode ≠ 0` → pokaż `Output` i wyjaśnij; nie zgłaszaj sukcesu.
 - `ExitCode = 124` (`TimedOut`) → przekroczony limit czasu; skrypt na serwerze mógł zostać przerwany w połowie — sprawdź listę na strychu i powtórz z większym `-TimeoutSec`.
-- Typowo (2026-11-20): `root` ~615 MB + `system` ~17 MB; archiwa z prawami `-rw-------`.
+- Typowo (2026-11-20): `root` ~615 MB + `system` ~17 MB; archiwa z prawami `-rw-------`. Vault `obsidian` (od 2026-12-19) ma ok. 26 MB przed kompresją.
 
 ## Zasady
 - Backup niczego nie usuwa na serwerze — można go uruchamiać bez dodatkowego potwierdzenia, gdy użytkownik o to prosi. **Nie kasuj** starych archiwów ze strycha bez wyraźnej zgody (pokaż listę i dokładną komendę).
